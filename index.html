@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ACE Loop Visualizer - AI Agent Self-Learning</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .loop-container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+
+        .loop-visual {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin: 40px 0;
+        }
+
+        .stage {
+            width: 200px;
+            padding: 30px 20px;
+            border-radius: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .stage:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .stage.active {
+            transform: scale(1.1);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .stage.generation {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .stage.execution {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .stage.reflection {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .stage.curation {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+        }
+
+        .stage-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .stage-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .stage-desc {
+            font-size: 0.9em;
+            line-height: 1.4;
+            opacity: 0.9;
+        }
+
+        .arrow {
+            font-size: 2em;
+            color: #666;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        button.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        button.primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        button.secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        button.secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .memories-panel {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .memories-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .memories-header h2 {
+            color: #667eea;
+        }
+
+        .memory-count {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .memories-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .memory-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .memory-card.promoted {
+            border-left-color: #43e97b;
+            background: #f0fff4;
+        }
+
+        .memory-card.flagged {
+            border-left-color: #f5576c;
+            background: #fff0f0;
+        }
+
+        .memory-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .memory-text {
+            font-size: 0.95em;
+            margin-bottom: 10px;
+        }
+
+        .memory-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .memory-votes {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .memory-votes span {
+            cursor: pointer;
+        }
+
+        .status-bar {
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            padding: 15px;
+            color: white;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .status-text {
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            opacity: 0.8;
+        }
+
+        footer a {
+            color: white;
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .loop-visual {
+                flex-direction: column;
+            }
+
+            .arrow {
+                transform: rotate(90deg);
+            }
+
+            .stage {
+                width: 100%;
+                max-width: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔄 ACE Loop Visualizer</h1>
+            <p class="subtitle">Interactive AI Agent Self-Learning Cycle</p>
+        </header>
+
+        <div class="loop-container">
+            <div class="loop-visual">
+                <div class="stage generation" data-stage="0">
+                    <div class="stage-icon">🎯</div>
+                    <div class="stage-title">Generation</div>
+                    <div class="stage-desc">Query playbook for strategies based on task requirements</div>
+                </div>
+
+                <div class="arrow">→</div>
+
+                <div class="stage execution" data-stage="1">
+                    <div class="stage-icon">⚙️</div>
+                    <div class="stage-title">Execution</div>
+                    <div class="stage-desc">Run task with tracked memories and strategies</div>
+                </div>
+
+                <div class="arrow">→</div>
+
+                <div class="stage reflection" data-stage="2">
+                    <div class="stage-icon">🤔</div>
+                    <div class="stage-title">Reflection</div>
+                    <div class="stage-desc">Auto-vote on used memories, reflect on failures</div>
+                </div>
+
+                <div class="arrow">→</div>
+
+                <div class="stage curation" data-stage="3">
+                    <div class="stage-icon">✨</div>
+                    <div class="stage-title">Curation</div>
+                    <div class="stage-desc">Promote effective, flag ineffective, consolidate duplicates</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="primary" onclick="startLoop()">▶️ Start Loop</button>
+                <button class="secondary" onclick="stepLoop()">⏭️ Step</button>
+                <button class="secondary" onclick="resetLoop()">🔄 Reset</button>
+            </div>
+
+            <div class="status-bar">
+                <div class="status-text" id="statusText">Ready to start ACE Loop</div>
+            </div>
+        </div>
+
+        <div class="memories-panel">
+            <div class="memories-header">
+                <h2>📚 Memory Playbook</h2>
+                <span class="memory-count" id="memoryCount">0 memories</span>
+            </div>
+            <div class="memories-list" id="memoriesList">
+                <!-- Memories will be added here dynamically -->
+            </div>
+        </div>
+
+        <footer>
+            <p>Created by <a href="https://github.com/robertsong2019" target="_blank">Seoul Shrimp</a></p>
+            <p>Inspired by Stanford/SambaNova ACE Loop research & Aegis Memory</p>
+        </footer>
+    </div>
+
+    <script>
+        // ACE Loop State
+        let currentStage = -1;
+        let isRunning = false;
+        let loopInterval = null;
+        let memories = [];
+        let loopCount = 0;
+
+        // Sample tasks and strategies
+        const tasks = [
+            "Optimize database query performance",
+            "Implement user authentication",
+            "Debug memory leak in production",
+            "Design API rate limiting",
+            "Fix cross-browser compatibility issue"
+        ];
+
+        const strategies = [
+            "Use indexing for frequently queried columns",
+            "Implement connection pooling",
+            "Add caching layer for repeated requests",
+            "Use prepared statements to prevent SQL injection",
+            "Monitor query execution time",
+            "Implement retry logic for failed connections",
+            "Use connection timeouts",
+            "Add request validation"
+        ];
+
+        // Initialize
+        function init() {
+            updateStatus('Ready to start ACE Loop');
+            renderMemories();
+        }
+
+        // Start continuous loop
+        function startLoop() {
+            if (isRunning) {
+                clearInterval(loopInterval);
+                isRunning = false;
+                updateStatus('Loop paused');
+                return;
+            }
+
+            isRunning = true;
+            updateStatus('ACE Loop running...');
+            runLoop();
+            loopInterval = setInterval(runLoop, 3000);
+        }
+
+        // Single step
+        function stepLoop() {
+            if (isRunning) {
+                clearInterval(loopInterval);
+                isRunning = false;
+            }
+            runLoop();
+        }
+
+        // Run one cycle
+        function runLoop() {
+            currentStage = (currentStage + 1) % 4;
+            highlightStage(currentStage);
+
+            switch(currentStage) {
+                case 0: // Generation
+                    generation();
+                    break;
+                case 1: // Execution
+                    execution();
+                    break;
+                case 2: // Reflection
+                    reflection();
+                    break;
+                case 3: // Curation
+                    curation();
+                    loopCount++;
+                    break;
+            }
+        }
+
+        // Generation stage
+        function generation() {
+            updateStatus('🎯 Generation: Querying playbook for strategies...');
+            
+            // Add a new memory based on current task
+            const task = tasks[Math.floor(Math.random() * tasks.length)];
+            const strategy = strategies[Math.floor(Math.random() * strategies.length)];
+            
+            const memory = {
+                id: Date.now(),
+                text: `For "${task}": ${strategy}`,
+                votes: 0,
+                status: 'new',
+                created: new Date().toLocaleTimeString()
+            };
+            
+            memories.push(memory);
+            renderMemories();
+        }
+
+        // Execution stage
+        function execution() {
+            updateStatus('⚙️ Execution: Running task with tracked memories...');
+            
+            // Simulate using memories
+            memories.forEach(m => {
+                m.votes += Math.floor(Math.random() * 3) - 1; // -1, 0, or 1
+            });
+            
+            renderMemories();
+        }
+
+        // Reflection stage
+        function reflection() {
+            updateStatus('🤔 Reflection: Auto-voting on memories...');
+            
+            // Simulate reflection
+            memories.forEach(m => {
+                // Randomly vote based on votes so far
+                if (m.votes > 2) {
+                    m.reflection = 'effective';
+                } else if (m.votes < -1) {
+                    m.reflection = 'ineffective';
+                } else {
+                    m.reflection = 'neutral';
+                }
+            });
+            
+            renderMemories();
+        }
+
+        // Curation stage
+        function curation() {
+            updateStatus('✨ Curation: Promoting effective, flagging ineffective...');
+            
+            memories.forEach(m => {
+                if (m.reflection === 'effective') {
+                    m.status = 'promoted';
+                    m.votes += 2;
+                } else if (m.reflection === 'ineffective') {
+                    m.status = 'flagged';
+                }
+            });
+            
+            renderMemories();
+            updateStatus(`✅ Loop #${loopCount} complete! ${memories.filter(m => m.status === 'promoted').length} promoted, ${memories.filter(m => m.status === 'flagged').length} flagged`);
+        }
+
+        // Reset loop
+        function resetLoop() {
+            clearInterval(loopInterval);
+            isRunning = false;
+            currentStage = -1;
+            memories = [];
+            loopCount = 0;
+            clearHighlights();
+            renderMemories();
+            updateStatus('Ready to start ACE Loop');
+        }
+
+        // Highlight current stage
+        function highlightStage(stage) {
+            document.querySelectorAll('.stage').forEach((el, idx) => {
+                el.classList.toggle('active', idx === stage);
+            });
+        }
+
+        // Clear all highlights
+        function clearHighlights() {
+            document.querySelectorAll('.stage').forEach(el => {
+                el.classList.remove('active');
+            });
+        }
+
+        // Update status text
+        function updateStatus(text) {
+            document.getElementById('statusText').textContent = text;
+        }
+
+        // Render memories
+        function renderMemories() {
+            const list = document.getElementById('memoriesList');
+            const count = document.getElementById('memoryCount');
+            
+            count.textContent = `${memories.length} memories`;
+            
+            if (memories.length === 0) {
+                list.innerHTML = '<p style="color: #999; text-align: center; grid-column: 1/-1;">No memories yet. Start the loop to generate strategies!</p>';
+                return;
+            }
+            
+            list.innerHTML = memories.map(m => `
+                <div class="memory-card ${m.status}">
+                    <div class="memory-text">${m.text}</div>
+                    <div class="memory-meta">
+                        <span class="memory-votes">
+                            <span onclick="vote(${m.id}, 1)">👍</span>
+                            ${m.votes}
+                            <span onclick="vote(${m.id}, -1)">👎</span>
+                        </span>
+                        <span>${m.status}</span>
+                        <span>${m.created}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Manual vote
+        function vote(id, delta) {
+            const memory = memories.find(m => m.id === id);
+            if (memory) {
+                memory.votes += delta;
+                renderMemories();
+            }
+        }
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>
